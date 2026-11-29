@@ -1,15 +1,13 @@
 package com.bugtracker.bug_tracker_api.project.web;
 
-import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import com.bugtracker.bug_tracker_api.project.services.ProjectService;
+import com.bugtracker.bug_tracker_api.project.service.ProjectService;
 import com.bugtracker.bug_tracker_api.project.web.dto.ProjectResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/projects")
@@ -19,7 +17,8 @@ public class ProjectController {
     private final ProjectService projectService;
 
     @GetMapping
-    public List<ProjectResponse> getUserProjects(@RequestParam UUID userId) {
-        return projectService.getUserProjects(userId);
+    public List<ProjectResponse> getUserProjects(@AuthenticationPrincipal Jwt jwt) {
+        String userEmail = jwt.getSubject();
+        return projectService.getUserProjectsByEmail(userEmail);
     }
 }
