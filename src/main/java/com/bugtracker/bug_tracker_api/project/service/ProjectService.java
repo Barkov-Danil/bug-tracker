@@ -42,6 +42,10 @@ public class ProjectService {
     public ProjectResponse createProject(ProjectCreateRequest request, String creatorEmail) {
         validateRepoLink(request.linkToRepo());
 
+        if (projectRepository.existsByLinkToRepo(request.linkToRepo())) {
+            throw new RuntimeException("Проект с такой ссылкой на репозиторий уже существует");
+        }
+
         User creator = userRepository.findByEmail(creatorEmail)
                 .orElseThrow(() -> new RuntimeException("Пользователь не найден"));
 
