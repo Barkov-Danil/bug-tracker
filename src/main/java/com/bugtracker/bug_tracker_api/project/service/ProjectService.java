@@ -1,5 +1,7 @@
 package com.bugtracker.bug_tracker_api.project.service;
 
+import com.bugtracker.bug_tracker_api.common.exception.ConflictException;
+import com.bugtracker.bug_tracker_api.common.exception.ResourceNotFoundException;
 import com.bugtracker.bug_tracker_api.project.domain.Project;
 import com.bugtracker.bug_tracker_api.project.domain.ProjectMember;
 import com.bugtracker.bug_tracker_api.project.domain.UserRole;
@@ -26,6 +28,9 @@ public class ProjectService {
     private final ProjectMemberRepository projectMemberRepository;
 
     public List<ProjectResponse> getUserProjectsByEmail(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Пользователь не найден"));
+
         List<Project> projects = projectRepository.findAllByMembersUserEmail(email);
 
         return projects.stream()
@@ -43,11 +48,11 @@ public class ProjectService {
         validateRepoLink(request.linkToRepo());
 
         if (projectRepository.existsByLinkToRepo(request.linkToRepo())) {
-            throw new RuntimeException("Проект с такой ссылкой на репозиторий уже существует");
+            throw new ConflictException("Проект с такой ссылкой на репозиторий уже существует");
         }
 
         User creator = userRepository.findByEmail(creatorEmail)
-                .orElseThrow(() -> new RuntimeException("Пользователь не найден"));
+                .orElseThrow(() -> new ResourceNotFoundException("Пользователь не найден"));
 
         Project project = new Project();
         project.setName(request.name());
