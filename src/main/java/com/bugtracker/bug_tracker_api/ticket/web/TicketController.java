@@ -1,0 +1,40 @@
+package com.bugtracker.bug_tracker_api.ticket.web;
+
+import com.bugtracker.bug_tracker_api.ticket.service.TicketService;
+import com.bugtracker.bug_tracker_api.ticket.web.dto.TicketCreateRequest;
+import com.bugtracker.bug_tracker_api.ticket.web.dto.TicketResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/tickets")
+@RequiredArgsConstructor
+public class TicketController {
+
+    private final TicketService ticketService;
+
+    @PostMapping("/projects/{projectId}")
+    public TicketResponse createTicket(
+            @PathVariable UUID projectId,
+            @RequestBody TicketCreateRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        return ticketService.createTicket(projectId, request, jwt.getSubject());
+    }
+
+    @GetMapping("/projects/{projectId}")
+    public List<TicketResponse> getProjectTickets(
+            @PathVariable UUID projectId,
+            @AuthenticationPrincipal Jwt jwt) {
+        return ticketService.getProjectTickets(projectId, jwt.getSubject());
+    }
+
+    @PatchMapping("/{ticketId}/take")
+    public TicketResponse takeTicket(@PathVariable UUID ticketId, @AuthenticationPrincipal Jwt jwt) {
+        return ticketService.takeTicket(ticketId, jwt.getSubject());
+    }
+}

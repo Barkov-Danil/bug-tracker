@@ -1,6 +1,7 @@
 package com.bugtracker.bug_tracker_api.ticket.service;
 
 import com.bugtracker.bug_tracker_api.common.exception.AccessDeniedException;
+import com.bugtracker.bug_tracker_api.common.exception.ConflictException;
 import com.bugtracker.bug_tracker_api.common.exception.ResourceNotFoundException;
 import com.bugtracker.bug_tracker_api.project.domain.Project;
 import com.bugtracker.bug_tracker_api.project.domain.ProjectMember;
@@ -79,7 +80,40 @@ public class TicketService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional
+    public TicketResponse takeTicket(UUID ticketId, String userEmail) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Пользователь не найден"));
+
+        Ticket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Тикет не найден"));
+
+        ProjectMember member = projectMemberRepository.findByProjectIdAndUserId(ticket.getProject().getId(), user.getId())
+                .orElseThrow(() -> new AccessDeniedException("Вы не участник проекта"));
+
+        if (member.getRole() != UserRole.Developer) {
+            throw new AccessDeniedException("Только разработчики могут брать тикеты в работу");
+        }
+
+        if (ticket.getAssignees().contains(user)) {
+            throw new ConflictException("Вы уже работаете над этим тикетом");
+        }
+
+        if (ticket.getStatus() == TicketStatus.Free) {
+            ticket.setStatus(TicketStatus.InProgress);
+        }
+
+        ticket.getAssignees().add(user);
+        ticketRepository.save(ticket);
+
+        return mapToResponse(ticket);
+    }
+
     private TicketResponse mapToResponse(Ticket ticket) {
+        List<String> assigneeEmails = ticket.getAssignees().stream()
+                .map(User::getEmail)
+                .collect(Collectors.toList());
+
         return new TicketResponse(
                 ticket.getId(),
                 ticket.getTitle(),
@@ -88,7 +122,8 @@ public class TicketService {
                 ticket.getPriority(),
                 ticket.getDeadline(),
                 ticket.getCreatedAt(),
-                ticket.getAuthor().getEmail()
+                ticket.getAuthor().getEmail(),
+                assigneeEmails
         );
     }
 }

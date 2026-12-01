@@ -3,18 +3,15 @@ package com.bugtracker.bug_tracker_api.ticket.domain;
 import com.bugtracker.bug_tracker_api.comment.domain.Comment;
 import com.bugtracker.bug_tracker_api.deadline_change_request.domain.DeadlineChangeRequest;
 import com.bugtracker.bug_tracker_api.fix.domain.Fix;
-import jakarta.persistence.*;
-import lombok.Data;
 import com.bugtracker.bug_tracker_api.notification.domain.Notification;
 import com.bugtracker.bug_tracker_api.project.domain.Project;
 import com.bugtracker.bug_tracker_api.user.domain.User;
+import jakarta.persistence.*;
+import lombok.Data;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 @Entity
 @Table(name = "tickets")
@@ -77,4 +74,12 @@ public class Ticket {
 
     @OneToMany(mappedBy = "ticket", cascade = CascadeType.ALL)
     private List<Notification> notifications;
+
+    @ManyToMany
+    @JoinTable(
+            name = "ticket_developers",
+            joinColumns = @JoinColumn(name = "ticket_id"),
+            inverseJoinColumns = @JoinColumn(name = "user_id")
+    )
+    private List<User> assignees = new ArrayList<>();
 }

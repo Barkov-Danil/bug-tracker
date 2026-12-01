@@ -3,18 +3,15 @@ package com.bugtracker.bug_tracker_api.user.domain;
 import com.bugtracker.bug_tracker_api.comment.domain.Comment;
 import com.bugtracker.bug_tracker_api.deadline_change_request.domain.DeadlineChangeRequest;
 import com.bugtracker.bug_tracker_api.fix.domain.Fix;
-import jakarta.persistence.*;
-import lombok.Data;
 import com.bugtracker.bug_tracker_api.notification.domain.NotificationRecipient;
 import com.bugtracker.bug_tracker_api.project.domain.ProjectMember;
 import com.bugtracker.bug_tracker_api.ticket.domain.Ticket;
+import jakarta.persistence.*;
+import lombok.Data;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 @Entity
 @Table(name = "users")
@@ -68,4 +65,7 @@ public class User {
 
     @ManyToMany(mappedBy = "developers")
     private Set<Ticket> inProgressTickets = new HashSet<>();
+
+    @ManyToMany(mappedBy = "assignees", fetch = FetchType.LAZY)
+    private List<Ticket> assignedTickets = new ArrayList<>();
 }
