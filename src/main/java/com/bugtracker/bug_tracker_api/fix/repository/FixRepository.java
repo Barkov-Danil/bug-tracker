@@ -12,5 +12,5 @@ public interface FixRepository extends JpaRepository<Fix, UUID> {
 
     List<Fix> findAllByTicketId(UUID ticketId);
 
-    boolean existsByTicketIdAndCommitHash(UUID ticketId, String commitHash);
+    boolean existsByTicketIdAndFullCommitHash(UUID ticketId, String fullCommitHash);
 }
