@@ -64,9 +64,6 @@ public class User {
     @OneToMany(mappedBy = "closedBy")
     private List<Ticket> ticketsClosedBy;
 
-    @ManyToMany(mappedBy = "developers")
-    private Set<Ticket> inProgressTickets = new HashSet<>();
-
     @ManyToMany(mappedBy = "assignees", fetch = FetchType.LAZY)
     private List<Ticket> assignedTickets = new ArrayList<>();
 
