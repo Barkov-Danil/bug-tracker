@@ -1,15 +1,18 @@
 package com.bugtracker.bug_tracker_api.project.web;
 
 import com.bugtracker.bug_tracker_api.project.service.ProjectService;
+import com.bugtracker.bug_tracker_api.project.web.dto.InviteMemberRequest;
 import com.bugtracker.bug_tracker_api.project.web.dto.ProjectCreateRequest;
 import com.bugtracker.bug_tracker_api.project.web.dto.ProjectResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/projects")
@@ -29,5 +32,15 @@ public class ProjectController {
                                          @AuthenticationPrincipal Jwt jwt) {
         String email = jwt.getSubject();
         return projectService.createProject(request, email);
+    }
+
+    @PostMapping("/{projectId}/members")
+    public ResponseEntity<String> inviteMember(
+            @PathVariable UUID projectId,
+            @Valid @RequestBody InviteMemberRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        projectService.inviteMember(projectId, request, jwt.getSubject());
+        return ResponseEntity.ok("Участник успешно добавлен в проект");
     }
 }

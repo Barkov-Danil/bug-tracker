@@ -1,8 +1,9 @@
 package com.bugtracker.bug_tracker_api.project.domain;
 
+import com.bugtracker.bug_tracker_api.ticket.domain.Ticket;
+import com.bugtracker.bug_tracker_api.user.domain.User;
 import jakarta.persistence.*;
 import lombok.Data;
-import com.bugtracker.bug_tracker_api.ticket.domain.Ticket;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -30,6 +31,10 @@ public class Project {
     private OffsetDateTime createdAt = OffsetDateTime.now(ZoneOffset.UTC);
 
     private OffsetDateTime closedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "author_id", nullable = false)
+    private User author;
 
     @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Ticket> tickets;

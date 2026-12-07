@@ -1,5 +1,6 @@
 package com.bugtracker.bug_tracker_api.project.service;
 
+import com.bugtracker.bug_tracker_api.common.exception.AccessDeniedException;
 import com.bugtracker.bug_tracker_api.common.exception.ConflictException;
 import com.bugtracker.bug_tracker_api.common.exception.ResourceNotFoundException;
 import com.bugtracker.bug_tracker_api.project.domain.Project;
@@ -7,16 +8,21 @@ import com.bugtracker.bug_tracker_api.project.domain.ProjectMember;
 import com.bugtracker.bug_tracker_api.project.domain.UserRole;
 import com.bugtracker.bug_tracker_api.project.repository.ProjectMemberRepository;
 import com.bugtracker.bug_tracker_api.project.repository.ProjectRepository;
+import com.bugtracker.bug_tracker_api.project.web.dto.InviteMemberRequest;
 import com.bugtracker.bug_tracker_api.project.web.dto.ProjectCreateRequest;
 import com.bugtracker.bug_tracker_api.project.web.dto.ProjectResponse;
 import com.bugtracker.bug_tracker_api.user.domain.User;
 import com.bugtracker.bug_tracker_api.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -58,6 +64,7 @@ public class ProjectService {
         project.setName(request.name());
         project.setDescription(request.description());
         project.setLinkToRepo(request.linkToRepo());
+        project.setAuthor(creator);
 
         projectRepository.save(project);
 
@@ -69,6 +76,34 @@ public class ProjectService {
 
         return new ProjectResponse(project.getId(), project.getName(), project.getDescription(),
                 project.getLinkToRepo(), project.getCreatedAt());
+    }
+
+    @Transactional
+    public void inviteMember(UUID projectId, InviteMemberRequest request, String inviterEmail) {
+        User inviter = userRepository.findByEmail(inviterEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Приглашающий не найден"));
+
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Проект не найден"));
+
+        if (!project.getAuthor().getId().equals(inviter.getId())) {
+            throw new AccessDeniedException("Только создатель проекта может приглашать участников");
+        }
+
+        User invitedUser = userRepository.findByEmail(request.email())
+                .orElseThrow(() -> new ResourceNotFoundException("Пользователь с таким email не найден в системе"));
+
+        if (projectMemberRepository.existsByProjectIdAndUserId(projectId, invitedUser.getId())) {
+            throw new ConflictException("Этот пользователь уже состоит в проекте");
+        }
+
+        ProjectMember newMember = new ProjectMember();
+        newMember.setProject(project);
+        newMember.setUser(invitedUser);
+        newMember.setRole(request.role());
+        newMember.setJoinedAt(OffsetDateTime.now(ZoneOffset.UTC));
+
+        projectMemberRepository.save(newMember);
     }
 
     private void validateRepoLink(String url) {

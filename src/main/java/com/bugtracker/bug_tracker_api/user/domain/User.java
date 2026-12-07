@@ -4,6 +4,7 @@ import com.bugtracker.bug_tracker_api.comment.domain.Comment;
 import com.bugtracker.bug_tracker_api.deadline_change_request.domain.DeadlineChangeRequest;
 import com.bugtracker.bug_tracker_api.fix.domain.Fix;
 import com.bugtracker.bug_tracker_api.notification.domain.NotificationRecipient;
+import com.bugtracker.bug_tracker_api.project.domain.Project;
 import com.bugtracker.bug_tracker_api.project.domain.ProjectMember;
 import com.bugtracker.bug_tracker_api.ticket.domain.Ticket;
 import jakarta.persistence.*;
@@ -68,4 +69,7 @@ public class User {
 
     @ManyToMany(mappedBy = "assignees", fetch = FetchType.LAZY)
     private List<Ticket> assignedTickets = new ArrayList<>();
+
+    @OneToMany(mappedBy = "author")
+    private List<Project> createdProjects = new ArrayList<>();
 }
