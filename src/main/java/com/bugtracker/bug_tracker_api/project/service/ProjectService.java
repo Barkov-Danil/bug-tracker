@@ -40,7 +40,10 @@ public class ProjectService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Пользователь не найден"));
 
-        List<Project> projects = projectRepository.findAllByMembersUserEmail(email);
+         UserRole myRole = projectMemberRepository
+                        .findByProjectIdAndUserId(p.getId(), user.getId())
+                        .map(ProjectMember::getRole)
+                        .orElse(null);
 
         return projects.stream()
                 .map(p -> new ProjectResponse(
@@ -48,7 +51,8 @@ public class ProjectService {
                         p.getName(),
                         p.getDescription(),
                         p.getLinkToRepo(),
-                        p.getCreatedAt()
+                        p.getCreatedAt(),
+                        p.getClosedAt()
                 ))
                 .collect(Collectors.toList());
     }
@@ -77,8 +81,13 @@ public class ProjectService {
         member.setRole(UserRole.Developer);
         projectMemberRepository.save(member);
 
-        return new ProjectResponse(project.getId(), project.getName(), project.getDescription(),
-                project.getLinkToRepo(), project.getCreatedAt());
+        return new ProjectResponse(project.getId(),
+                project.getName(),
+                project.getDescription(),
+                project.getLinkToRepo(),
+                project.getCreatedAt(),
+                null,
+                member.getRole());
     }
 
     @Transactional

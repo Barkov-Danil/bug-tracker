@@ -9,4 +9,6 @@ public record ProjectResponse(
     String description,
     String linkToRepo,
     OffsetDateTime createdAt
+    OffsetDateTime closedAt 
+    UserRole myRole
 ) {}

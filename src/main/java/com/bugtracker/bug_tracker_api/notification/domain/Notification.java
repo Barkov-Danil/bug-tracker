@@ -27,8 +27,8 @@ public class Notification {
     @Column(nullable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now(ZoneOffset.UTC);
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "ticket_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "ticket_id", nullable = true)
     private Ticket ticket;
 
     @Column(name = "related_entity_id")

@@ -12,8 +12,8 @@ import java.util.UUID;
 
 public interface NotificationRecipientRepository extends JpaRepository<NotificationRecipient, UUID> {
 
-    List<NotificationRecipient> findAllByRecipientEmailOrderByNotificationCreatedAtDesc(String email);
+    List<NotificationRecipient> findAllByUserEmailOrderByNotificationCreatedAtDesc(String email);
     @Modifying
-    @Query("UPDATE NotificationRecipient nr SET nr.isRead = true, nr.readAt = :now WHERE nr.recipient.email = :email AND nr.isRead = false")
+    @Query("UPDATE NotificationRecipient nr SET nr.isRead = true, nr.readAt = :now WHERE nr.user.email = :email AND nr.isRead = false")
     void markAllAsRead(@Param("email") String email, @Param("now") OffsetDateTime now);
 }

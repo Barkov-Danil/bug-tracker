@@ -49,6 +49,12 @@ public class TicketController {
             @AuthenticationPrincipal Jwt jwt) {
         return ticketService.updateDeadline(ticketId, request.deadline(), jwt.getSubject());
     }
+    @GetMapping("/{ticketId}")
+    public TicketDetailsResponse getTicketDetails(
+        @PathVariable UUID ticketId, 
+        @AuthenticationPrincipal Jwt jwt) {
+        return ticketService.getTicketDetails(ticketId, jwt.getSubject());
+    }
 
     @PatchMapping("/{ticketId}/close")
     public ResponseEntity<String> closeTicket(
@@ -65,4 +71,5 @@ public class TicketController {
             @AuthenticationPrincipal Jwt jwt) {
         return ticketService.updateTicket(ticketId, request, jwt.getSubject());
     }
+    
 }
