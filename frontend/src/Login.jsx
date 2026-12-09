@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, setToken } from "./api";
+import { api, setTokens } from "./api";
 
 export default function Login({ onLogin }) {
   const [mode, setMode] = useState("login");
@@ -7,19 +7,22 @@ export default function Login({ onLogin }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-    async function submit(e) {
+  async function submit(e) {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
+      let res;
       if (mode === "register") {
-        await api.register(form);
+        res = await api.register(form);
         localStorage.setItem("user_name", form.name);
         localStorage.setItem("user_surname", form.surname);
+        localStorage.setItem("user_email", form.email);
+      } else {
+        res = await api.login(form.email, form.password);
+        localStorage.setItem("user_email", form.email);
       }
-      const { token } = await api.login(form.email, form.password);
-      setToken(token);
-      localStorage.setItem("user_email", form.email);
+      setTokens(res.accessToken, res.refreshToken);
       onLogin();
     } catch (err) {
       setError(err.message);
@@ -41,45 +44,24 @@ export default function Login({ onLogin }) {
           <>
             <div className="field">
               <label>Фамилия</label>
-              <input
-                required
-                value={form.surname}
-                onChange={(e) => setForm({ ...form, surname: e.target.value })}
-              />
+              <input required value={form.surname} onChange={(e) => setForm({ ...form, surname: e.target.value })} />
             </div>
             <div className="field">
               <label>Имя</label>
-              <input
-                required
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-              />
+              <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </div>
           </>
         )}
 
         <div className="field">
           <label>Email</label>
-          <input
-            type="email"
-            required
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-          />
+          <input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         </div>
 
         <div className="field">
           <label>Пароль</label>
-          <input
-            type="password"
-            required
-            minLength={mode === "register" ? 8 : undefined}
-            value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })}
-          />
-          {mode === "register" && (
-            <p className="hint">Минимум 8 символов, хотя бы 1 буква и 1 цифра</p>
-          )}
+          <input type="password" required minLength={mode === "register" ? 8 : undefined} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+          {mode === "register" && <p className="hint">Мин. 8 символов, только англ. буквы и цифры</p>}
         </div>
 
         {error && <div className="alert-error">{error}</div>}
@@ -88,17 +70,8 @@ export default function Login({ onLogin }) {
           {loading ? "Подождите..." : mode === "login" ? "Войти" : "Зарегистрироваться"}
         </button>
 
-        <button
-          type="button"
-          className="link-btn"
-          onClick={() => {
-            setMode(mode === "login" ? "register" : "login");
-            setError("");
-          }}
-        >
-          {mode === "login"
-            ? "Нет аккаунта? Зарегистрироваться"
-            : "Уже есть аккаунт? Войти"}
+        <button type="button" className="link-btn" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}>
+          {mode === "login" ? "Нет аккаунта? Зарегистрироваться" : "Уже есть аккаунт? Войти"}
         </button>
       </form>
     </div>
