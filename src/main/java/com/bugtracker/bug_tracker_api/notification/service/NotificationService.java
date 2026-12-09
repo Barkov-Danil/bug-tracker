@@ -1,5 +1,7 @@
 package com.bugtracker.bug_tracker_api.notification.service;
 
+import com.bugtracker.bug_tracker_api.common.exception.AccessDeniedException;
+import com.bugtracker.bug_tracker_api.common.exception.ResourceNotFoundException;
 import com.bugtracker.bug_tracker_api.notification.domain.Notification;
 import com.bugtracker.bug_tracker_api.notification.domain.NotificationRecipient;
 import com.bugtracker.bug_tracker_api.notification.domain.NotificationType;
@@ -7,13 +9,15 @@ import com.bugtracker.bug_tracker_api.notification.repository.NotificationRecipi
 import com.bugtracker.bug_tracker_api.notification.repository.NotificationRepository;
 import com.bugtracker.bug_tracker_api.notification.web.dto.NotificationResponse;
 import com.bugtracker.bug_tracker_api.ticket.domain.Ticket;
-import com.bugtracker.bug_tracker_api.ticket.repository.TicketRepository;
 import com.bugtracker.bug_tracker_api.user.domain.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -56,5 +60,21 @@ public class NotificationService {
                         nr.getNotification().getTicket() != null ? nr.getNotification().getTicket().getId() : null
                 ))
                 .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public void markAsRead(UUID recipientId, String userEmail) {
+        NotificationRecipient recipient = recipientRepository.findById(recipientId)
+                .orElseThrow(() -> new ResourceNotFoundException("Уведомление не найдено"));
+
+        if (!recipient.getRecipient().getEmail().equals(userEmail)) {
+            throw new AccessDeniedException("Вы не можете читать чужие уведомления");
+        }
+
+        if (!recipient.isRead()) {
+            recipient.setRead(true);
+            recipient.setReadAt(OffsetDateTime.now(ZoneOffset.UTC));
+            recipientRepository.save(recipient);
+        }
     }
 }
