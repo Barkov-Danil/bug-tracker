@@ -165,6 +165,40 @@ public class ProjectService {
         );
     }
 
+    @Transactional
+    public void closeProject(UUID projectId, String authorEmail) {
+        User author = userRepository.findByEmail(authorEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Пользователь не найден"));
+
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Проект не найден"));
+
+        if (!project.getAuthor().getId().equals(author.getId())) {
+            throw new AccessDeniedException("Только создатель проекта может его закрыть");
+        }
+
+        if (project.getClosedAt() != null) {
+            throw new ConflictException("Проект уже закрыт");
+        }
+
+        project.setClosedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        projectRepository.save(project);
+
+        List<User> membersToNotify = project.getMembers().stream()
+                .map(ProjectMember::getUser)
+                .filter(user -> !user.getId().equals(author.getId()))
+                .collect(Collectors.toList());
+
+        if (!membersToNotify.isEmpty()) {
+            notificationService.sendNotification(
+                    "Проект '" + project.getName() + "' был закрыт его создателем.",
+                    NotificationType.ProjectClosed,
+                    null,
+                    membersToNotify
+            );
+        }
+    }
+
     private void validateRepoLink(String url) {
         if (url == null || url.isBlank()) {
             throw new RuntimeException("Ссылка на репозиторий не может быть пустой");

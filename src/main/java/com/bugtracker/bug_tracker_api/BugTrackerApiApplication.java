@@ -8,7 +8,6 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 // сейчас отключен Spring Security (файл config/SecurityConfig)
 // убрать способы загрузки с диаграмм
 // добавить refresh токен
-// добавить выход из проекта
 // добавить закрытие проекта
 @SpringBootApplication
 public class BugTrackerApiApplication {

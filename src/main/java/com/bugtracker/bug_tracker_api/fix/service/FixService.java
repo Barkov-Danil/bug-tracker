@@ -48,6 +48,11 @@ public class FixService {
 
         ProjectMember member = projectMemberRepository.findByProjectIdAndUserId(ticket.getProject().getId(), user.getId())
                 .orElseThrow(() -> new AccessDeniedException("Вы не участник проекта"));
+
+        if (ticket.getProject().getClosedAt() != null) {
+            throw new ConflictException("Нельзя прикреплять фиксы в закрытом проекте");
+        }
+
         if (member.getRole() != UserRole.Developer) {
             throw new AccessDeniedException("Только разработчики могут прикреплять фиксы");
         }

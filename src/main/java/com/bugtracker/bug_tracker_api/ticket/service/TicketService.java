@@ -46,6 +46,10 @@ public class TicketService {
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Проект не найден"));
 
+        if (project.getClosedAt() != null) {
+            throw new ConflictException("Нельзя создавать тикеты в закрытом проекте");
+        }
+
         ProjectMember member = projectMemberRepository.findByProjectIdAndUserId(projectId, user.getId())
                 .orElseThrow(() -> new AccessDeniedException("Вы не являетесь участником этого проекта"));
 
@@ -94,6 +98,10 @@ public class TicketService {
 
         ProjectMember member = projectMemberRepository.findByProjectIdAndUserId(ticket.getProject().getId(), user.getId())
                 .orElseThrow(() -> new AccessDeniedException("Вы не участник проекта"));
+
+        if (ticket.getProject().getClosedAt() != null) {
+            throw new ConflictException("Нельзя взять в работу тикет закрытого проекта");
+        }
 
         if (member.getRole() != UserRole.Developer) {
             throw new AccessDeniedException("Только разработчики могут брать тикеты в работу");

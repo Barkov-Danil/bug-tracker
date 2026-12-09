@@ -62,4 +62,13 @@ public class ProjectController {
         projectService.removeMember(projectId, userId, jwt.getSubject());
         return ResponseEntity.ok("Участник успешно удален из проекта");
     }
+
+    @PatchMapping("/{projectId}/close")
+    public ResponseEntity<String> closeProject(
+            @PathVariable UUID projectId,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        projectService.closeProject(projectId, jwt.getSubject());
+        return ResponseEntity.ok("Проект успешно закрыт");
+    }
 }

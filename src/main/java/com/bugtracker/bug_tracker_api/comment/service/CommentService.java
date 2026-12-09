@@ -5,6 +5,7 @@ import com.bugtracker.bug_tracker_api.comment.repository.CommentRepository;
 import com.bugtracker.bug_tracker_api.comment.web.dto.CommentCreateRequest;
 import com.bugtracker.bug_tracker_api.comment.web.dto.CommentResponse;
 import com.bugtracker.bug_tracker_api.common.exception.AccessDeniedException;
+import com.bugtracker.bug_tracker_api.common.exception.ConflictException;
 import com.bugtracker.bug_tracker_api.common.exception.ResourceNotFoundException;
 import com.bugtracker.bug_tracker_api.notification.domain.NotificationType;
 import com.bugtracker.bug_tracker_api.notification.service.NotificationService;
@@ -44,6 +45,10 @@ public class CommentService {
 
         if (!projectMemberRepository.existsByProjectIdAndUserId(ticket.getProject().getId(), user.getId())) {
             throw new AccessDeniedException("Вы не участник проекта");
+        }
+
+        if (ticket.getProject().getClosedAt() != null) {
+            throw new ConflictException("Нельзя писать комментарии в закрытом проекте");
         }
 
         Comment comment = new Comment();
