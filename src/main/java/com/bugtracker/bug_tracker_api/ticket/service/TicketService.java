@@ -5,12 +5,14 @@ import com.bugtracker.bug_tracker_api.common.exception.ConflictException;
 import com.bugtracker.bug_tracker_api.common.exception.ResourceNotFoundException;
 import com.bugtracker.bug_tracker_api.notification.domain.NotificationType;
 import com.bugtracker.bug_tracker_api.notification.service.NotificationService;
+import com.bugtracker.bug_tracker_api.notification.web.dto.TicketUpdateRequest;
 import com.bugtracker.bug_tracker_api.project.domain.Project;
 import com.bugtracker.bug_tracker_api.project.domain.ProjectMember;
 import com.bugtracker.bug_tracker_api.project.domain.UserRole;
 import com.bugtracker.bug_tracker_api.project.repository.ProjectMemberRepository;
 import com.bugtracker.bug_tracker_api.project.repository.ProjectRepository;
 import com.bugtracker.bug_tracker_api.ticket.domain.Ticket;
+import com.bugtracker.bug_tracker_api.ticket.domain.TicketPriority;
 import com.bugtracker.bug_tracker_api.ticket.domain.TicketStatus;
 import com.bugtracker.bug_tracker_api.ticket.repository.TicketRepository;
 import com.bugtracker.bug_tracker_api.ticket.web.dto.TicketCreateRequest;
@@ -195,6 +197,44 @@ public class TicketService {
                     developersToNotify
             );
         }
+    }
+
+    @Transactional
+    public TicketResponse updateTicket(UUID ticketId, TicketUpdateRequest request, String userEmail) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Пользователь не найден"));
+
+        Ticket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Тикет не найден"));
+
+        ProjectMember member = projectMemberRepository.findByProjectIdAndUserId(ticket.getProject().getId(), user.getId())
+                .orElseThrow(() -> new AccessDeniedException("Вы не участник проекта"));
+
+        if (member.getRole() != UserRole.Tester) {
+            throw new AccessDeniedException("Только тестировщик может редактировать тикет");
+        }
+
+        if (ticket.getStatus() == TicketStatus.Closed) {
+            throw new ConflictException("Нельзя редактировать закрытый тикет");
+        }
+
+        ticket.setTitle(request.title());
+        ticket.setDescription(request.description());
+        ticket.setPriority(request.priority());
+
+        ticketRepository.save(ticket);
+
+        TicketPriority oldPriority = ticket.getPriority();
+
+        if (oldPriority != request.priority() && !ticket.getAssignees().isEmpty()) {
+            notificationService.sendNotification(
+                    "Тестировщик " + user.getName() + " обновил тикет: '" + ticket.getTitle() + "'",
+                    NotificationType.TicketPriorityUpdated,
+                    ticket,
+                    ticket.getAssignees()
+            );
+        }
+        return mapToResponse(ticket);
     }
 
     private TicketResponse mapToResponse(Ticket ticket) {

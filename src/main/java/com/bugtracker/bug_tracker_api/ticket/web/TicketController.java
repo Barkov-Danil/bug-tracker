@@ -1,5 +1,6 @@
 package com.bugtracker.bug_tracker_api.ticket.web;
 
+import com.bugtracker.bug_tracker_api.notification.web.dto.TicketUpdateRequest;
 import com.bugtracker.bug_tracker_api.ticket.service.TicketService;
 import com.bugtracker.bug_tracker_api.ticket.web.dto.TicketCreateRequest;
 import com.bugtracker.bug_tracker_api.ticket.web.dto.TicketDeadlineUpdateRequest;
@@ -55,5 +56,13 @@ public class TicketController {
             @AuthenticationPrincipal Jwt jwt) {
         ticketService.closeTicket(ticketId, jwt.getSubject());
         return ResponseEntity.ok("Тикет закрыт");
+    }
+
+    @PatchMapping("/{ticketId}")
+    public TicketResponse updateTicket(
+            @PathVariable UUID ticketId,
+            @Valid @RequestBody TicketUpdateRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        return ticketService.updateTicket(ticketId, request, jwt.getSubject());
     }
 }
