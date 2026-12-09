@@ -4,9 +4,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 // сейчас отключен FlyWay(миграции)
-// сейчас отключен Spring Security (файл config/SecurityConfig)
 // убрать способы загрузки с диаграмм
-// добавить refresh токен
 @SpringBootApplication
 public class BugTrackerApiApplication {
 
