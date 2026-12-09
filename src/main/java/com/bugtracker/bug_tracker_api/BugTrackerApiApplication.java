@@ -3,12 +3,10 @@ package com.bugtracker.bug_tracker_api;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-// проекты с не налл временем закрытия отображаются в архиве
 // сейчас отключен FlyWay(миграции)
 // сейчас отключен Spring Security (файл config/SecurityConfig)
 // убрать способы загрузки с диаграмм
 // добавить refresh токен
-// добавить закрытие проекта
 @SpringBootApplication
 public class BugTrackerApiApplication {
 
