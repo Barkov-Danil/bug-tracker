@@ -116,6 +116,55 @@ public class ProjectService {
         );
     }
 
+    @Transactional
+    public void leaveProject(UUID projectId, String userEmail) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Пользователь не найден"));
+
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Проект не найден"));
+
+        if (project.getAuthor().getId().equals(user.getId())) {
+            throw new ConflictException("Создатель проекта не может выйти из него. Вы можете только удалить проект.");
+        }
+
+        ProjectMember member = projectMemberRepository.findByProjectIdAndUserId(projectId, user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Вы не являетесь участником этого проекта"));
+
+        projectMemberRepository.delete(member);
+    }
+
+    @Transactional
+    public void removeMember(UUID projectId, UUID userIdToRemove, String authorEmail) {
+        User author = userRepository.findByEmail(authorEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Пользователь не найден"));
+
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Проект не найден"));
+
+        if (!project.getAuthor().getId().equals(author.getId())) {
+            throw new AccessDeniedException("Только создатель проекта может удалять участников");
+        }
+
+        if (author.getId().equals(userIdToRemove)) {
+            throw new ConflictException("Вы не можете удалить самого себя из проекта");
+        }
+
+        ProjectMember member = projectMemberRepository.findByProjectIdAndUserId(projectId, userIdToRemove)
+                .orElseThrow(() -> new ResourceNotFoundException("Этот пользователь не является участником проекта"));
+
+        User removedUser = member.getUser();
+
+        projectMemberRepository.delete(member);
+
+        notificationService.sendNotification(
+                "Вас удалили из проекта: " + project.getName(),
+                NotificationType.RemovedFromProject,
+                null,
+                List.of(removedUser)
+        );
+    }
+
     private void validateRepoLink(String url) {
         if (url == null || url.isBlank()) {
             throw new RuntimeException("Ссылка на репозиторий не может быть пустой");

@@ -9,5 +9,6 @@ public enum NotificationType {
     FixAccepted,
     FixRejected,
     NewComment,
-    ProjectInvite
+    ProjectInvite,
+    RemovedFromProject
 }

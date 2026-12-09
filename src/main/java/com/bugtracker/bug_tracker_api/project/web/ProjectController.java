@@ -43,4 +43,23 @@ public class ProjectController {
         projectService.inviteMember(projectId, request, jwt.getSubject());
         return ResponseEntity.ok("Участник успешно добавлен в проект");
     }
+
+    @DeleteMapping("/{projectId}/members/me")
+    public ResponseEntity<String> leaveProject(
+            @PathVariable UUID projectId,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        projectService.leaveProject(projectId, jwt.getSubject());
+        return ResponseEntity.ok("Вы успешно вышли из проекта");
+    }
+
+    @DeleteMapping("/{projectId}/members/{userId}")
+    public ResponseEntity<String> removeMember(
+            @PathVariable UUID projectId,
+            @PathVariable UUID userId,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        projectService.removeMember(projectId, userId, jwt.getSubject());
+        return ResponseEntity.ok("Участник успешно удален из проекта");
+    }
 }
