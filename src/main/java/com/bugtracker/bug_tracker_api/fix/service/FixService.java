@@ -23,8 +23,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -122,9 +120,6 @@ public class FixService {
         fix.setStatus(request.status());
 
         if (request.status() == FixStatus.Accepted) {
-            ticket.setStatus(TicketStatus.Closed);
-            ticket.setClosedAt(OffsetDateTime.now(ZoneOffset.UTC));
-
             notificationService.sendNotification(
                     "Ваш фикс по тикету \"" + ticket.getTitle() + "\" принят.",
                     NotificationType.FixAccepted,
