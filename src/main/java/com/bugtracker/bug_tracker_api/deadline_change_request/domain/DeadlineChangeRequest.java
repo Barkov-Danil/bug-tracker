@@ -41,4 +41,7 @@ public class DeadlineChangeRequest {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "reviewer_id")
     private User reviewer;
+
+    @Column(columnDefinition = "TEXT")
+    private String rejectionReason;
 }
