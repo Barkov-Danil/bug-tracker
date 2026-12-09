@@ -3,6 +3,8 @@ package com.bugtracker.bug_tracker_api.project.service;
 import com.bugtracker.bug_tracker_api.common.exception.AccessDeniedException;
 import com.bugtracker.bug_tracker_api.common.exception.ConflictException;
 import com.bugtracker.bug_tracker_api.common.exception.ResourceNotFoundException;
+import com.bugtracker.bug_tracker_api.notification.domain.NotificationType;
+import com.bugtracker.bug_tracker_api.notification.service.NotificationService;
 import com.bugtracker.bug_tracker_api.project.domain.Project;
 import com.bugtracker.bug_tracker_api.project.domain.ProjectMember;
 import com.bugtracker.bug_tracker_api.project.domain.UserRole;
@@ -32,6 +34,7 @@ public class ProjectService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
     private final ProjectMemberRepository projectMemberRepository;
+    private final NotificationService notificationService;
 
     public List<ProjectResponse> getUserProjectsByEmail(String email) {
         User user = userRepository.findByEmail(email)
@@ -104,6 +107,9 @@ public class ProjectService {
         newMember.setJoinedAt(OffsetDateTime.now(ZoneOffset.UTC));
 
         projectMemberRepository.save(newMember);
+
+        notificationService.sendNotification("Вас добавили в проект",
+                NotificationType.ProjectInvite, null, List.of(invitedUser));
     }
 
     private void validateRepoLink(String url) {

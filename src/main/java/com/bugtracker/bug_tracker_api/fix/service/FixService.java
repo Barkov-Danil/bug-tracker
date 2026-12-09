@@ -8,6 +8,7 @@ import com.bugtracker.bug_tracker_api.fix.domain.FixStatus;
 import com.bugtracker.bug_tracker_api.fix.repository.FixRepository;
 import com.bugtracker.bug_tracker_api.fix.web.dto.FixCreateRequest;
 import com.bugtracker.bug_tracker_api.fix.web.dto.FixResponse;
+import com.bugtracker.bug_tracker_api.fix.web.dto.FixStatusUpdateRequest;
 import com.bugtracker.bug_tracker_api.project.domain.ProjectMember;
 import com.bugtracker.bug_tracker_api.project.domain.UserRole;
 import com.bugtracker.bug_tracker_api.project.repository.ProjectMemberRepository;
@@ -20,6 +21,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Service
@@ -77,5 +80,39 @@ public class FixService {
                 savedFix.getCreatedAt(),
                 savedFix.getAuthor().getEmail()
         );
+    }
+
+    @Transactional
+    public void updateFixStatus(UUID fixId, FixStatusUpdateRequest request, String userEmail) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Пользователь не найден"));
+
+        Fix fix = fixRepository.findById(fixId)
+                .orElseThrow(() -> new ResourceNotFoundException("Фикс не найден"));
+
+        Ticket ticket = fix.getTicket();
+
+        ProjectMember member = projectMemberRepository.findByProjectIdAndUserId(ticket.getProject().getId(), user.getId())
+                .orElseThrow(() -> new AccessDeniedException("Вы не участник проекта"));
+
+        if (member.getRole() != UserRole.Tester) {
+            throw new AccessDeniedException("Только тестировщики могут проверять фиксы");
+        }
+
+        if (ticket.getStatus() != TicketStatus.UnderReview) {
+            throw new ConflictException("Тикет не находится на проверке");
+        }
+
+        fix.setStatus(request.status());
+
+        if (request.status() == FixStatus.Accepted) {
+            ticket.setStatus(TicketStatus.Closed);
+            ticket.setClosedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        } else if (request.status() == FixStatus.Rejected) {
+            ticket.setStatus(TicketStatus.InProgress);
+        }
+
+        fixRepository.save(fix);
+        ticketRepository.save(ticket);
     }
 }
