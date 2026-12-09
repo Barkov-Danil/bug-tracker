@@ -45,9 +45,9 @@ public class TicketService {
         ProjectMember member = projectMemberRepository.findByProjectIdAndUserId(projectId, user.getId())
                 .orElseThrow(() -> new AccessDeniedException("Вы не являетесь участником этого проекта"));
 
-        if (member.getRole() != UserRole.Tester) {
-            throw new AccessDeniedException("Только тестировщики могут создавать тикеты");
-        }
+        //if (member.getRole() != UserRole.Tester) {
+        //    throw new AccessDeniedException("Только тестировщики могут создавать тикеты");
+        //}
 
         Ticket ticket = new Ticket();
         ticket.setTitle(request.title());

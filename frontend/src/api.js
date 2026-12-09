@@ -37,7 +37,11 @@ async function request(path, options = {}) {
   }
 
   const text = await res.text();
-  return text ? JSON.parse(text) : null;
+  try {
+    return text ? JSON.parse(text) : null;
+  } catch {
+    return text;
+  }
 }
 
 export const api = {

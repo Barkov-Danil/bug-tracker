@@ -7,16 +7,19 @@ export default function Login({ onLogin }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function submit(e) {
+    async function submit(e) {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
       if (mode === "register") {
         await api.register(form);
+        localStorage.setItem("user_name", form.name);
+        localStorage.setItem("user_surname", form.surname);
       }
       const { token } = await api.login(form.email, form.password);
       setToken(token);
+      localStorage.setItem("user_email", form.email);
       onLogin();
     } catch (err) {
       setError(err.message);
@@ -29,7 +32,7 @@ export default function Login({ onLogin }) {
     <div className="login-page">
       <form className="login-card" onSubmit={submit}>
         <div className="login-brand">
-          <img src="/icons/bug.svg" alt="" className="brand-icon" />
+          <img src="/icons/logo.svg" alt="" className="brand-icon" />
           <span>BugTrack</span>
         </div>
         <h1>{mode === "login" ? "Вход" : "Регистрация"}</h1>

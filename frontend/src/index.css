@@ -229,3 +229,117 @@ a { text-decoration: none; color: inherit; }
 .dropzone img { width: 24px; height: 24px; opacity: 0.4; margin-bottom: 8px; }
 .dropzone p { font-size: 13px; }
 .form-actions { display: flex; justify-content: flex-end; gap: 12px; padding-top: 24px; border-top: 1px solid #E5E7EB; margin-top: 32px; }
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #FAFAFA;
+  padding: 24px;
+}
+
+.login-card {
+  background: #FFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 16px;
+  padding: 32px;
+  width: 100%;
+  max-width: 420px;
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 18px;
+  margin-bottom: 24px;
+}
+
+.login-card h1 {
+  font-size: 22px;
+  margin-bottom: 20px;
+}
+
+.login-submit {
+  width: 100%;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.link-btn {
+  display: block;
+  width: 100%;
+  text-align: center;
+  margin-top: 16px;
+  color: #F97316;
+  font-size: 13px;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+.alert-error {
+  background: #FEE2E2;
+  color: #991B1B;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(28, 25, 23, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 100;
+}
+
+.modal {
+  background: #FFF;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 480px;
+  padding: 24px 28px;
+  position: relative;
+}
+
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  color: #6B7280;
+  font-size: 20px;
+}
+
+.modal-close:hover {
+  background: #F9FAFB;
+}
+
+.modal h2 {
+  font-size: 18px;
+  margin-bottom: 4px;
+}
+
+.modal-subtitle {
+  color: #6B7280;
+  font-size: 13px;
+  margin-bottom: 20px;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 16px;
+  margin-top: 16px;
+  border-top: 1px solid #E5E7EB;
+}

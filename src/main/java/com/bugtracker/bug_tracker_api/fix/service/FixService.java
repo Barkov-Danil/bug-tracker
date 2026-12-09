@@ -53,7 +53,7 @@ public class FixService {
             throw new ConflictException("Сначала возьмите тикет в работу");
         }
 
-        if (fixRepository.existsByTicketIdAndCommitHash(ticketId, request.commitHash())) {
+        if (fixRepository.existsByTicketIdAndFullCommitHash(ticketId, request.commitHash())) {
             throw new ConflictException("Этот коммит уже прикреплен к этому тикету");
         }
 
