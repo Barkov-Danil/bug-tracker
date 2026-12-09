@@ -3,6 +3,7 @@ package com.bugtracker.bug_tracker_api.deadline_change_request.web;
 import com.bugtracker.bug_tracker_api.deadline_change_request.service.DeadlineChangeRequestService;
 import com.bugtracker.bug_tracker_api.deadline_change_request.web.dto.DeadlineRequestCreate;
 import com.bugtracker.bug_tracker_api.deadline_change_request.web.dto.DeadlineRequestResponse;
+import com.bugtracker.bug_tracker_api.deadline_change_request.web.dto.DeadlineRequestReview;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -29,9 +30,9 @@ public class DeadlineChangeRequestController {
     @PatchMapping("/api/deadline-requests/{requestId}/review")
     public ResponseEntity<String> reviewRequest(
             @PathVariable UUID requestId,
-            @RequestParam boolean approve,
+            @Valid @RequestBody DeadlineRequestReview reviewRequest,
             @AuthenticationPrincipal Jwt jwt) {
-        requestService.reviewRequest(requestId, approve, jwt.getSubject());
+        requestService.reviewRequest(requestId, reviewRequest, jwt.getSubject());
         return ResponseEntity.ok("Заявка рассмотрена");
     }
 }

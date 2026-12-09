@@ -3,7 +3,6 @@ package com.bugtracker.bug_tracker_api;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-// сейчас отключен FlyWay(миграции)
 // убрать способы загрузки с диаграмм
 @SpringBootApplication
 public class BugTrackerApiApplication {

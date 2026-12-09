@@ -8,6 +8,7 @@ import com.bugtracker.bug_tracker_api.deadline_change_request.domain.DeadlineReq
 import com.bugtracker.bug_tracker_api.deadline_change_request.repository.DeadlineChangeRequestRepository;
 import com.bugtracker.bug_tracker_api.deadline_change_request.web.dto.DeadlineRequestCreate;
 import com.bugtracker.bug_tracker_api.deadline_change_request.web.dto.DeadlineRequestResponse;
+import com.bugtracker.bug_tracker_api.deadline_change_request.web.dto.DeadlineRequestReview;
 import com.bugtracker.bug_tracker_api.notification.domain.NotificationType;
 import com.bugtracker.bug_tracker_api.notification.service.NotificationService;
 import com.bugtracker.bug_tracker_api.project.domain.ProjectMember;
@@ -73,7 +74,7 @@ public class DeadlineChangeRequestService {
     }
 
     @Transactional
-    public void reviewRequest(UUID requestId, boolean approve, String userEmail) {
+    public void reviewRequest(UUID requestId, DeadlineRequestReview reviewRequest, String userEmail) {
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Пользователь не найден"));
 
@@ -86,28 +87,34 @@ public class DeadlineChangeRequestService {
                 .orElseThrow(() -> new AccessDeniedException("Вы не участник проекта"));
 
         if (member.getRole() != UserRole.Tester) {
-            throw new AccessDeniedException("Только тестировщики могут рассматривать заявки на изменение дедлайна");
+            throw new AccessDeniedException("Только тестировщики могут рассматривать заявки");
         }
 
         if (deadlineRequest.getStatus() != DeadlineRequestStatus.Pending) {
             throw new ConflictException("Заявка уже рассмотрена");
         }
 
-        if (approve) {
+        if (reviewRequest.approve()) {
+            // ОДОБРЕНИЕ
             deadlineRequest.setStatus(DeadlineRequestStatus.Approved);
             ticket.setDeadline(deadlineRequest.getRequestedDeadline());
 
             notificationService.sendNotification(
-                    "Ваш запрос на изменение дедлайна одобрен тестировщиком " + user.getName(),
+                    "Ваш запрос на изменение дедлайна одобрен",
                     NotificationType.DeadlineApproved,
                     ticket,
                     List.of(deadlineRequest.getAuthor())
             );
         } else {
+            if (reviewRequest.rejectionReason() == null || reviewRequest.rejectionReason().isBlank()) {
+                throw new RuntimeException("Причина отказа обязательна");
+            }
+
             deadlineRequest.setStatus(DeadlineRequestStatus.Rejected);
+            deadlineRequest.setRejectionReason(reviewRequest.rejectionReason());
 
             notificationService.sendNotification(
-                    "Ваш запрос на изменение дедлайна отклонен тестировщиком " + user.getName(),
+                    "Ваш запрос на изменение дедлайна отклонен. Причина: " + reviewRequest.rejectionReason(),
                     NotificationType.DeadlineRejected,
                     ticket,
                     List.of(deadlineRequest.getAuthor())
