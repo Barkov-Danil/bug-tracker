@@ -1,8 +1,12 @@
 package com.bugtracker.bug_tracker_api.ticket.service;
 
+import com.bugtracker.bug_tracker_api.comment.repository.CommentRepository;
+import com.bugtracker.bug_tracker_api.comment.web.dto.CommentResponse;
 import com.bugtracker.bug_tracker_api.common.exception.AccessDeniedException;
 import com.bugtracker.bug_tracker_api.common.exception.ConflictException;
 import com.bugtracker.bug_tracker_api.common.exception.ResourceNotFoundException;
+import com.bugtracker.bug_tracker_api.fix.repository.FixRepository;
+import com.bugtracker.bug_tracker_api.fix.web.dto.FixResponse;
 import com.bugtracker.bug_tracker_api.notification.domain.NotificationType;
 import com.bugtracker.bug_tracker_api.notification.service.NotificationService;
 import com.bugtracker.bug_tracker_api.notification.web.dto.TicketUpdateRequest;
@@ -16,6 +20,7 @@ import com.bugtracker.bug_tracker_api.ticket.domain.TicketPriority;
 import com.bugtracker.bug_tracker_api.ticket.domain.TicketStatus;
 import com.bugtracker.bug_tracker_api.ticket.repository.TicketRepository;
 import com.bugtracker.bug_tracker_api.ticket.web.dto.TicketCreateRequest;
+import com.bugtracker.bug_tracker_api.ticket.web.dto.TicketDetailsResponse;
 import com.bugtracker.bug_tracker_api.ticket.web.dto.TicketResponse;
 import com.bugtracker.bug_tracker_api.user.domain.User;
 import com.bugtracker.bug_tracker_api.user.repository.UserRepository;
@@ -39,6 +44,8 @@ public class TicketService {
     private final ProjectMemberRepository projectMemberRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final FixRepository fixRepository;
+    private final CommentRepository commentRepository;
 
     @Transactional
     public TicketResponse createTicket(UUID projectId, TicketCreateRequest request, String userEmail) {
@@ -235,6 +242,47 @@ public class TicketService {
             );
         }
         return mapToResponse(ticket);
+    }
+
+    @Transactional(readOnly = true)
+    public TicketDetailsResponse getTicketDetails(UUID ticketId, String userEmail) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Пользователь не найден"));
+
+        Ticket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Тикет не найден"));
+
+        if (!projectMemberRepository.existsByProjectIdAndUserId(ticket.getProject().getId(), user.getId())) {
+            throw new AccessDeniedException("Вы не участник проекта");
+        }
+
+        List<FixResponse> fixes = fixRepository.findAllByTicketId(ticketId).stream()
+                .map(f -> new FixResponse(f.getId(), f.getFullCommitHash(), f.getDescription(), f.getStatus(),
+                        f.getCreatedAt(), f.getAuthor().getEmail()))
+                .toList();
+
+        List<CommentResponse> comments = commentRepository.findAllByTicketIdOrderByCreatedAtAsc(ticketId).stream()
+                .map(c -> new CommentResponse(c.getId(), c.getText(), c.getCreatedAt(), c.getAuthor().getEmail()))
+                .toList();
+
+        List<String> assigneeEmails = ticket.getAssignees().stream()
+                .map(User::getEmail)
+                .toList();
+
+        return new TicketDetailsResponse(
+                ticket.getId(),
+                ticket.getTitle(),
+                ticket.getDescription(),
+                ticket.getStatus(),
+                ticket.getPriority(),
+                ticket.getDeadline(),
+                ticket.getCreatedAt(),
+                ticket.getClosedAt(),
+                ticket.getAuthor().getEmail(),
+                assigneeEmails,
+                fixes,
+                comments
+        );
     }
 
     private TicketResponse mapToResponse(Ticket ticket) {
