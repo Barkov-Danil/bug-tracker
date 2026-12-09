@@ -53,6 +53,11 @@ public class DeadlineChangeRequestService {
                     "Тестировщики могут менять дедлайн напрямую.");
         }
 
+        if (!ticket.getAssignees().contains(user)) {
+            throw new AccessDeniedException("Вы не можете запросить изменение дедлайна, так как не работаете над этим " +
+                    "тикетом. Сначала возьмите его в работу.");
+        }
+
         DeadlineChangeRequest deadlineRequest = new DeadlineChangeRequest();
         deadlineRequest.setRequestedDeadline(request.requestedDeadline());
         deadlineRequest.setReason(request.reason());
@@ -95,7 +100,6 @@ public class DeadlineChangeRequestService {
         }
 
         if (reviewRequest.approve()) {
-            // ОДОБРЕНИЕ
             deadlineRequest.setStatus(DeadlineRequestStatus.Approved);
             ticket.setDeadline(deadlineRequest.getRequestedDeadline());
 
