@@ -26,6 +26,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -128,6 +129,23 @@ public class DeadlineChangeRequestService {
         deadlineRequest.setReviewer(user);
         requestRepository.save(deadlineRequest);
         ticketRepository.save(ticket);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DeadlineRequestResponse> getPendingRequests(UUID projectId, String userEmail) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Пользователь не найден"));
+
+        if (!projectMemberRepository.existsByProjectIdAndUserId(projectId, user.getId())) {
+            throw new AccessDeniedException("Вы не участник проекта");
+        }
+
+        List<DeadlineChangeRequest> requests = requestRepository
+                .findAllByTicketProjectIdAndStatus(projectId, DeadlineRequestStatus.Pending);
+
+        return requests.stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
     }
 
     private DeadlineRequestResponse mapToResponse(DeadlineChangeRequest req) {

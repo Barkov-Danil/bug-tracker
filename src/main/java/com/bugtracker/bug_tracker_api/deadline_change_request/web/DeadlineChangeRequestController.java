@@ -11,6 +11,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -34,5 +35,12 @@ public class DeadlineChangeRequestController {
             @AuthenticationPrincipal Jwt jwt) {
         requestService.reviewRequest(requestId, reviewRequest, jwt.getSubject());
         return ResponseEntity.ok("Заявка рассмотрена");
+    }
+
+    @GetMapping("/api/projects/{projectId}/deadline-requests/pending")
+    public List<DeadlineRequestResponse> getPendingRequests(
+            @PathVariable UUID projectId,
+            @AuthenticationPrincipal Jwt jwt) {
+        return requestService.getPendingRequests(projectId, jwt.getSubject());
     }
 }
