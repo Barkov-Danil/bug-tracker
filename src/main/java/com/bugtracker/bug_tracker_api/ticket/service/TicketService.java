@@ -3,6 +3,8 @@ package com.bugtracker.bug_tracker_api.ticket.service;
 import com.bugtracker.bug_tracker_api.common.exception.AccessDeniedException;
 import com.bugtracker.bug_tracker_api.common.exception.ConflictException;
 import com.bugtracker.bug_tracker_api.common.exception.ResourceNotFoundException;
+import com.bugtracker.bug_tracker_api.notification.domain.NotificationType;
+import com.bugtracker.bug_tracker_api.notification.service.NotificationService;
 import com.bugtracker.bug_tracker_api.project.domain.Project;
 import com.bugtracker.bug_tracker_api.project.domain.ProjectMember;
 import com.bugtracker.bug_tracker_api.project.domain.UserRole;
@@ -33,6 +35,7 @@ public class TicketService {
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     @Transactional
     public TicketResponse createTicket(UUID projectId, TicketCreateRequest request, String userEmail) {
@@ -105,6 +108,13 @@ public class TicketService {
 
         ticket.getAssignees().add(user);
         ticketRepository.save(ticket);
+
+        notificationService.sendNotification(
+                "Ваш тикет взял в работу разработчик: " + user.getName(),
+                NotificationType.TicketAssigned,
+                ticket,
+                List.of(ticket.getAuthor())
+        );
 
         return mapToResponse(ticket);
     }

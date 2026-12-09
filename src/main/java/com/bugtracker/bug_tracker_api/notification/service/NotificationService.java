@@ -7,6 +7,7 @@ import com.bugtracker.bug_tracker_api.notification.repository.NotificationRecipi
 import com.bugtracker.bug_tracker_api.notification.repository.NotificationRepository;
 import com.bugtracker.bug_tracker_api.notification.web.dto.NotificationResponse;
 import com.bugtracker.bug_tracker_api.ticket.domain.Ticket;
+import com.bugtracker.bug_tracker_api.ticket.repository.TicketRepository;
 import com.bugtracker.bug_tracker_api.user.domain.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

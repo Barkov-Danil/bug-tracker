@@ -108,8 +108,12 @@ public class ProjectService {
 
         projectMemberRepository.save(newMember);
 
-        notificationService.sendNotification("Вас добавили в проект",
-                NotificationType.ProjectInvite, null, List.of(invitedUser));
+        notificationService.sendNotification(
+                "Вас добавили в проект: " + project.getName(),
+                NotificationType.ProjectInvite,
+                null,
+                List.of(invitedUser)
+        );
     }
 
     private void validateRepoLink(String url) {

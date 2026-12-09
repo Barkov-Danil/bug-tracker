@@ -9,6 +9,8 @@ import com.bugtracker.bug_tracker_api.fix.repository.FixRepository;
 import com.bugtracker.bug_tracker_api.fix.web.dto.FixCreateRequest;
 import com.bugtracker.bug_tracker_api.fix.web.dto.FixResponse;
 import com.bugtracker.bug_tracker_api.fix.web.dto.FixStatusUpdateRequest;
+import com.bugtracker.bug_tracker_api.notification.domain.NotificationType;
+import com.bugtracker.bug_tracker_api.notification.service.NotificationService;
 import com.bugtracker.bug_tracker_api.project.domain.ProjectMember;
 import com.bugtracker.bug_tracker_api.project.domain.UserRole;
 import com.bugtracker.bug_tracker_api.project.repository.ProjectMemberRepository;
@@ -23,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -33,6 +36,7 @@ public class FixService {
     private final TicketRepository ticketRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     @Transactional
     public FixResponse createFix(UUID ticketId, FixCreateRequest request, String userEmail) {
@@ -72,6 +76,13 @@ public class FixService {
 
         Fix savedFix = fixRepository.save(fix);
 
+        notificationService.sendNotification(
+                "Разработчик " + user.getName() + " прикрепил фикс к вашему тикету: " + ticket.getTitle(),
+                NotificationType.FixSubmitted,
+                ticket,
+                List.of(ticket.getAuthor())
+        );
+
         return new FixResponse(
                 savedFix.getId(),
                 savedFix.getFullCommitHash(),
@@ -108,8 +119,21 @@ public class FixService {
         if (request.status() == FixStatus.Accepted) {
             ticket.setStatus(TicketStatus.Closed);
             ticket.setClosedAt(OffsetDateTime.now(ZoneOffset.UTC));
+
+            notificationService.sendNotification(
+                    "Ваш фикс по тикету \"" + ticket.getTitle() + "\" принят.",
+                    NotificationType.FixAccepted,
+                    ticket,
+                    List.of(fix.getAuthor())
+            );
         } else if (request.status() == FixStatus.Rejected) {
             ticket.setStatus(TicketStatus.InProgress);
+            notificationService.sendNotification(
+                    "Ваш фикс отклонен. Тикет возвращен в работу: " + ticket.getTitle(),
+                    NotificationType.FixRejected,
+                    ticket,
+                    List.of(fix.getAuthor())
+            );
         }
 
         fixRepository.save(fix);
