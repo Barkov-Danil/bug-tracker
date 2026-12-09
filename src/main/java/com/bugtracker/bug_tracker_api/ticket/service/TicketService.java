@@ -162,6 +162,41 @@ public class TicketService {
         return mapToResponse(ticket);
     }
 
+    @Transactional
+    public void closeTicket(UUID ticketId, String userEmail) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Пользователь не найден"));
+
+        Ticket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Тикет не найден"));
+
+        ProjectMember member = projectMemberRepository.findByProjectIdAndUserId(ticket.getProject().getId(), user.getId())
+                .orElseThrow(() -> new AccessDeniedException("Вы не участник проекта"));
+
+        if (member.getRole() != UserRole.Tester) {
+            throw new AccessDeniedException("Только тестировщик может закрыть тикет");
+        }
+
+        if (ticket.getStatus() == TicketStatus.Closed) {
+            throw new ConflictException("Тикет уже закрыт");
+        }
+
+        ticket.setStatus(TicketStatus.Closed);
+        ticket.setClosedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        ticketRepository.save(ticket);
+
+        List<User> developersToNotify = new ArrayList<>(ticket.getAssignees());
+
+        if (!developersToNotify.isEmpty()) {
+            notificationService.sendNotification(
+                    "Тестировщик " + user.getName() + " закрыл тикет: '" + ticket.getTitle() + "'",
+                    NotificationType.TicketClosed,
+                    ticket,
+                    developersToNotify
+            );
+        }
+    }
+
     private TicketResponse mapToResponse(Ticket ticket) {
         List<String> assigneeEmails = ticket.getAssignees().stream()
                 .map(User::getEmail)

@@ -6,6 +6,7 @@ import com.bugtracker.bug_tracker_api.ticket.web.dto.TicketDeadlineUpdateRequest
 import com.bugtracker.bug_tracker_api.ticket.web.dto.TicketResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -46,5 +47,13 @@ public class TicketController {
             @Valid @RequestBody TicketDeadlineUpdateRequest request,
             @AuthenticationPrincipal Jwt jwt) {
         return ticketService.updateDeadline(ticketId, request.deadline(), jwt.getSubject());
+    }
+
+    @PatchMapping("/{ticketId}/close")
+    public ResponseEntity<String> closeTicket(
+            @PathVariable UUID ticketId,
+            @AuthenticationPrincipal Jwt jwt) {
+        ticketService.closeTicket(ticketId, jwt.getSubject());
+        return ResponseEntity.ok("Тикет закрыт");
     }
 }
