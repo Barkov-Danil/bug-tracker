@@ -48,7 +48,7 @@ public class NotificationService {
     @Transactional(readOnly = true)
     public List<NotificationResponse> getMyNotifications(String email) {
         List<NotificationRecipient> recipients = recipientRepository
-                .findAllByUserEmailOrderByNotificationCreatedAtDesc(email);
+                .findAllByRecipientEmailOrderByNotificationCreatedAtDesc(email);
 
         return recipients.stream()
                 .map(nr -> new NotificationResponse(
