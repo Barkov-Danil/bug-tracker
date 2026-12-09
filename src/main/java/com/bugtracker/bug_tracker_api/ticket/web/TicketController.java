@@ -2,7 +2,9 @@ package com.bugtracker.bug_tracker_api.ticket.web;
 
 import com.bugtracker.bug_tracker_api.ticket.service.TicketService;
 import com.bugtracker.bug_tracker_api.ticket.web.dto.TicketCreateRequest;
+import com.bugtracker.bug_tracker_api.ticket.web.dto.TicketDeadlineUpdateRequest;
 import com.bugtracker.bug_tracker_api.ticket.web.dto.TicketResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -36,5 +38,13 @@ public class TicketController {
     @PatchMapping("/{ticketId}/take")
     public TicketResponse takeTicket(@PathVariable UUID ticketId, @AuthenticationPrincipal Jwt jwt) {
         return ticketService.takeTicket(ticketId, jwt.getSubject());
+    }
+
+    @PatchMapping("/{ticketId}/deadline")
+    public TicketResponse updateDeadline(
+            @PathVariable UUID ticketId,
+            @Valid @RequestBody TicketDeadlineUpdateRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        return ticketService.updateDeadline(ticketId, request.deadline(), jwt.getSubject());
     }
 }

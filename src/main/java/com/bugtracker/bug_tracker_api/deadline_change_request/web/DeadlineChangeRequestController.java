@@ -1,0 +1,37 @@
+package com.bugtracker.bug_tracker_api.deadline_change_request.web;
+
+import com.bugtracker.bug_tracker_api.deadline_change_request.service.DeadlineChangeRequestService;
+import com.bugtracker.bug_tracker_api.deadline_change_request.web.dto.DeadlineRequestCreate;
+import com.bugtracker.bug_tracker_api.deadline_change_request.web.dto.DeadlineRequestResponse;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
+
+@RestController
+@RequiredArgsConstructor
+public class DeadlineChangeRequestController {
+
+    private final DeadlineChangeRequestService requestService;
+
+    @PostMapping("/api/tickets/{ticketId}/deadline-requests")
+    public DeadlineRequestResponse createRequest(
+            @PathVariable UUID ticketId,
+            @Valid @RequestBody DeadlineRequestCreate request,
+            @AuthenticationPrincipal Jwt jwt) {
+        return requestService.createRequest(ticketId, request, jwt.getSubject());
+    }
+
+    @PatchMapping("/api/deadline-requests/{requestId}/review")
+    public ResponseEntity<String> reviewRequest(
+            @PathVariable UUID requestId,
+            @RequestParam boolean approve,
+            @AuthenticationPrincipal Jwt jwt) {
+        requestService.reviewRequest(requestId, approve, jwt.getSubject());
+        return ResponseEntity.ok("Заявка рассмотрена");
+    }
+}

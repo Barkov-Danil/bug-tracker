@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -115,6 +116,40 @@ public class TicketService {
                 ticket,
                 List.of(ticket.getAuthor())
         );
+
+        return mapToResponse(ticket);
+    }
+
+    @Transactional
+    public TicketResponse updateDeadline(UUID ticketId, OffsetDateTime newDeadline, String userEmail) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Пользователь не найден"));
+
+        Ticket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Тикет не найден"));
+
+        ProjectMember member = projectMemberRepository.findByProjectIdAndUserId(ticket.getProject().getId(), user.getId())
+                .orElseThrow(() -> new AccessDeniedException("Вы не участник проекта"));
+
+        if (member.getRole() != UserRole.Tester) {
+            throw new AccessDeniedException("Только тестировщик может менять дедлайн напрямую. Разработчикам нужно создавать заявку.");
+        }
+
+        OffsetDateTime oldDeadline = ticket.getDeadline();
+
+        ticket.setDeadline(newDeadline);
+        ticketRepository.save(ticket);
+
+        List<User> developersToNotify = new ArrayList<>(ticket.getAssignees());
+
+        if (!developersToNotify.isEmpty()) {
+            notificationService.sendNotification(
+                    "Тестировщик " + user.getName() + " изменил дедлайн тикета '" + ticket.getTitle() + "'",
+                    NotificationType.DeadlineApproved,
+                    ticket,
+                    developersToNotify
+            );
+        }
 
         return mapToResponse(ticket);
     }
