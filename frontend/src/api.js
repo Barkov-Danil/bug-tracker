@@ -1,85 +1,149 @@
 const BASE = "/api";
 
-function getToken() {
-  return localStorage.getItem("token");
+export function getAccessToken() {
+  return localStorage.getItem("accessToken");
 }
 
-export function setToken(token) {
-  if (token) localStorage.setItem("token", token);
-  else localStorage.removeItem("token");
+export function getRefreshToken() {
+  return localStorage.getItem("refreshToken");
+}
+
+export function setTokens(access, refresh) {
+  if (access) {
+    localStorage.setItem("accessToken", access);
+  } else {
+    localStorage.removeItem("accessToken");
+  }
+  if (refresh) {
+    localStorage.setItem("refreshToken", refresh);
+  } else {
+    localStorage.removeItem("refreshToken");
+  }
 }
 
 export function isLoggedIn() {
-  return !!getToken();
+  return !!getAccessToken();
 }
 
-async function request(path, options = {}) {
-  const token = getToken();
+async function request(path, options, isRetry) {
+  if (!options) options = {};
+  if (!isRetry) isRetry = false;
+
+  const token = getAccessToken();
   const headers = { "Content-Type": "application/json" };
-  if (token) headers["Authorization"] = `Bearer ${token}`;
+  if (token) headers["Authorization"] = "Bearer " + token;
 
-  const res = await fetch(`${BASE}${path}`, { ...options, headers });
+  const res = await fetch(BASE + path, Object.assign({}, options, { headers: headers }));
 
-  if (res.status === 401) {
-    setToken(null);
+  if (res.status === 401 && !isRetry) {
+    const rt = getRefreshToken();
+    if (rt) {
+      try {
+        const r = await fetch(BASE + "/auth/refresh", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refreshToken: rt }),
+        });
+        if (r.ok) {
+          const data = await r.json();
+          setTokens(data.accessToken, data.refreshToken);
+          return request(path, options, true);
+        }
+      } catch (e) {}
+    }
+    setTokens(null, null);
     throw new Error("Сессия истекла. Войдите снова.");
   }
 
   if (!res.ok) {
-    let message = `Ошибка ${res.status}`;
+    let message = "Ошибка " + res.status;
     try {
       const body = await res.json();
       if (body.message) message = body.message;
       else if (body.error) message = body.error;
       if (body.details) message = Object.values(body.details).join(", ");
-    } catch {}
+    } catch (e) {}
     throw new Error(message);
   }
 
   const text = await res.text();
   try {
     return text ? JSON.parse(text) : null;
-  } catch {
+  } catch (e) {
     return text;
   }
 }
 
 export const api = {
-  login: (email, password) =>
-    request("/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    }),
+  register: function (data) {
+    return request("/auth/register", { method: "POST", body: JSON.stringify(data) });
+  },
+  login: function (email, password) {
+    return request("/auth/login", { method: "POST", body: JSON.stringify({ email: email, password: password }) });
+  },
+  logout: function (refreshToken) {
+    return request("/auth/logout", { method: "POST", body: JSON.stringify({ refreshToken: refreshToken }) });
+  },
 
-  register: (data) =>
-    request("/auth/register", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+  getProjects: function () {
+    return request("/projects");
+  },
+  createProject: function (data) {
+    return request("/projects", { method: "POST", body: JSON.stringify(data) });
+  },
+  inviteMember: function (projectId, data) {
+    return request("/projects/" + projectId + "/members", { method: "POST", body: JSON.stringify(data) });
+  },
+  leaveProject: function (projectId) {
+    return request("/projects/" + projectId + "/members/me", { method: "DELETE" });
+  },
+  closeProject: function (projectId) {
+    return request("/projects/" + projectId + "/close", { method: "PATCH" });
+  },
 
-  getProjects: () => request("/projects"),
+  getTickets: function (projectId) {
+    return request("/tickets/projects/" + projectId);
+  },
+  createTicket: function (projectId, data) {
+    return request("/tickets/projects/" + projectId, { method: "POST", body: JSON.stringify(data) });
+  },
+  takeTicket: function (ticketId) {
+    return request("/tickets/" + ticketId + "/take", { method: "PATCH" });
+  },
+  closeTicket: function (ticketId) {
+    return request("/tickets/" + ticketId + "/close", { method: "PATCH" });
+  },
+  updateDeadline: function (ticketId, deadline) {
+    return request("/tickets/" + ticketId + "/deadline", { method: "PATCH", body: JSON.stringify({ deadline: deadline }) });
+  },
 
-  createProject: (data) =>
-    request("/projects", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+  getTicketDetails: function (ticketId) {
+    return request("/tickets/" + ticketId);
+  },
+  getComments: function (ticketId) {
+    return request("/tickets/" + ticketId + "/comments");
+  },
+  addComment: function (ticketId, text) {
+    return request("/tickets/" + ticketId + "/comments", { method: "POST", body: JSON.stringify({ text: text }) });
+  },
+  createFix: function (ticketId, data) {
+    return request("/tickets/" + ticketId + "/fixes", { method: "POST", body: JSON.stringify(data) });
+  },
+  reviewFix: function (ticketId, fixId, status) {
+    return request("/tickets/" + ticketId + "/fixes/" + fixId + "/status", { method: "PATCH", body: JSON.stringify({ status: status }) });
+  },
 
-  getTickets: (projectId) =>
-    request(`/tickets/projects/${projectId}`),
+  createDeadlineRequest: function (ticketId, data) {
+    return request("/tickets/" + ticketId + "/deadline-requests", { method: "POST", body: JSON.stringify(data) });
+  },
+  getPendingDeadlineRequests: function (projectId) {
+    return request("/projects/" + projectId + "/deadline-requests/pending");
+  },
+  reviewDeadlineRequest: function (requestId, data) {
+    return request("/deadline-requests/" + requestId + "/review", { method: "PATCH", body: JSON.stringify(data) });
+  },
 
-  createTicket: (projectId, data) =>
-    request(`/tickets/projects/${projectId}`, {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
-
-  takeTicket: (ticketId) =>
-    request(`/tickets/${ticketId}/take`, { method: "PATCH" }),
-
-  createFix: (ticketId, data) =>
-    request(`/tickets/${ticketId}/fixes`, {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+  getNotifications: function () {
+    return request("/notifications");
+  },
 };
