@@ -11,6 +11,7 @@ export default function Login({ onLogin }) {
     e.preventDefault();
     setError("");
     setLoading(true);
+    
     try {
       let res;
       if (mode === "register") {
@@ -22,6 +23,11 @@ export default function Login({ onLogin }) {
         res = await api.login(form.email, form.password);
         localStorage.setItem("user_email", form.email);
       }
+      
+      if (!res || !res.accessToken) {
+        throw new Error("Ошибка сервера: не получен токен авторизации. Проверьте консоль.");
+      }
+
       setTokens(res.accessToken, res.refreshToken);
       onLogin();
     } catch (err) {
@@ -70,7 +76,14 @@ export default function Login({ onLogin }) {
           {loading ? "Подождите..." : mode === "login" ? "Войти" : "Зарегистрироваться"}
         </button>
 
-        <button type="button" className="link-btn" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}>
+        <button 
+          type="button" 
+          className="link-btn" 
+          onClick={() => { 
+            setMode(mode === "login" ? "register" : "login"); 
+            setError(""); 
+          }}
+        >
           {mode === "login" ? "Нет аккаунта? Зарегистрироваться" : "Уже есть аккаунт? Войти"}
         </button>
       </form>
