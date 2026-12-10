@@ -113,10 +113,15 @@ export const api = {
   closeTicket: function (ticketId) {
     return request("/tickets/" + ticketId + "/close", { method: "PATCH" });
   },
+    markAllNotificationsRead: function () {
+    return request("/notifications/read-all", { method: "PATCH" });
+  },
   updateDeadline: function (ticketId, deadline) {
     return request("/tickets/" + ticketId + "/deadline", { method: "PATCH", body: JSON.stringify({ deadline: deadline }) });
   },
-
+    getProjectMembers: function (projectId) {
+    return request("/projects/" + projectId + "/members");
+  },
   getTicketDetails: function (ticketId) {
     return request("/tickets/" + ticketId);
   },

@@ -48,7 +48,7 @@ public class NotificationService {
     @Transactional(readOnly = true)
     public List<NotificationResponse> getMyNotifications(String email) {
         List<NotificationRecipient> recipients = recipientRepository
-                .findAllByUserEmailOrderByNotificationCreatedAtDesc(email);
+                .findAllByRecipientEmailOrderByNotificationCreatedAtDesc(email);
 
         return recipients.stream()
                 .map(nr -> new NotificationResponse(
@@ -76,5 +76,10 @@ public class NotificationService {
             recipient.setReadAt(OffsetDateTime.now(ZoneOffset.UTC));
             recipientRepository.save(recipient);
         }
+    }
+
+    @Transactional
+    public void markAllAsRead(String email) {
+        recipientRepository.markAllAsRead(email, OffsetDateTime.now(ZoneOffset.UTC));
     }
 }

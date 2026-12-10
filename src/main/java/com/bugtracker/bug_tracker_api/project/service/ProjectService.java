@@ -12,6 +12,7 @@ import com.bugtracker.bug_tracker_api.project.repository.ProjectMemberRepository
 import com.bugtracker.bug_tracker_api.project.repository.ProjectRepository;
 import com.bugtracker.bug_tracker_api.project.web.dto.InviteMemberRequest;
 import com.bugtracker.bug_tracker_api.project.web.dto.ProjectCreateRequest;
+import com.bugtracker.bug_tracker_api.project.web.dto.ProjectMemberResponse;
 import com.bugtracker.bug_tracker_api.project.web.dto.ProjectResponse;
 import com.bugtracker.bug_tracker_api.user.domain.User;
 import com.bugtracker.bug_tracker_api.user.repository.UserRepository;
@@ -40,20 +41,25 @@ public class ProjectService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Пользователь не найден"));
 
-         UserRole myRole = projectMemberRepository
-                        .findByProjectIdAndUserId(p.getId(), user.getId())
-                        .map(ProjectMember::getRole)
-                        .orElse(null);
+        List<Project> projects = projectRepository.findAllByMembersUserEmail(email);
 
         return projects.stream()
-                .map(p -> new ProjectResponse(
-                        p.getId(),
-                        p.getName(),
-                        p.getDescription(),
-                        p.getLinkToRepo(),
-                        p.getCreatedAt(),
-                        p.getClosedAt()
-                ))
+                .map(p -> {
+                    UserRole myRole = projectMemberRepository
+                            .findByProjectIdAndUserId(p.getId(), user.getId())
+                            .map(ProjectMember::getRole)
+                            .orElse(null);
+
+                    return new ProjectResponse(
+                            p.getId(),
+                            p.getName(),
+                            p.getDescription(),
+                            p.getLinkToRepo(),
+                            p.getCreatedAt(),
+                            p.getClosedAt(),
+                            myRole
+                    );
+                })
                 .collect(Collectors.toList());
     }
 
@@ -81,13 +87,15 @@ public class ProjectService {
         member.setRole(UserRole.Developer);
         projectMemberRepository.save(member);
 
-        return new ProjectResponse(project.getId(),
+        return new ProjectResponse(
+                project.getId(),
                 project.getName(),
                 project.getDescription(),
                 project.getLinkToRepo(),
                 project.getCreatedAt(),
-                null,
-                member.getRole());
+                project.getClosedAt(),
+                member.getRole()
+        );
     }
 
     @Transactional
@@ -206,6 +214,25 @@ public class ProjectService {
                     membersToNotify
             );
         }
+    }
+
+    public List<ProjectMemberResponse> getProjectMembers(UUID projectId, String userEmail) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Пользователь не найден"));
+
+        if (!projectMemberRepository.existsByProjectIdAndUserId(projectId, user.getId())) {
+            throw new AccessDeniedException("Вы не участник проекта");
+        }
+
+        return projectMemberRepository.findAllByProjectId(projectId).stream()
+                .map(m -> new ProjectMemberResponse(
+                        m.getUser().getId(),
+                        m.getUser().getEmail(),
+                        m.getUser().getName(),
+                        m.getUser().getSurname(),
+                        m.getRole()
+                ))
+                .collect(Collectors.toList());
     }
 
     private void validateRepoLink(String url) {

@@ -3,6 +3,7 @@ package com.bugtracker.bug_tracker_api.project.web;
 import com.bugtracker.bug_tracker_api.project.service.ProjectService;
 import com.bugtracker.bug_tracker_api.project.web.dto.InviteMemberRequest;
 import com.bugtracker.bug_tracker_api.project.web.dto.ProjectCreateRequest;
+import com.bugtracker.bug_tracker_api.project.web.dto.ProjectMemberResponse;
 import com.bugtracker.bug_tracker_api.project.web.dto.ProjectResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +43,13 @@ public class ProjectController {
 
         projectService.inviteMember(projectId, request, jwt.getSubject());
         return ResponseEntity.ok("Участник успешно добавлен в проект");
+    }
+
+    @GetMapping("/{projectId}/members")
+    public List<ProjectMemberResponse> getProjectMembers(
+            @PathVariable UUID projectId,
+            @AuthenticationPrincipal Jwt jwt) {
+        return projectService.getProjectMembers(projectId, jwt.getSubject());
     }
 
     @DeleteMapping("/{projectId}/members/me")

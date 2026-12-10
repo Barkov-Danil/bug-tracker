@@ -5,6 +5,7 @@ import com.bugtracker.bug_tracker_api.ticket.service.TicketService;
 import com.bugtracker.bug_tracker_api.ticket.web.dto.TicketCreateRequest;
 import com.bugtracker.bug_tracker_api.ticket.web.dto.TicketDeadlineUpdateRequest;
 import com.bugtracker.bug_tracker_api.ticket.web.dto.TicketResponse;
+import com.bugtracker.bug_tracker_api.ticket.web.dto.TicketDetailsResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -37,6 +38,13 @@ public class TicketController {
         return ticketService.getProjectTickets(projectId, jwt.getSubject());
     }
 
+    @GetMapping("/{ticketId}")
+    public TicketDetailsResponse getTicketDetails(
+            @PathVariable UUID ticketId,
+            @AuthenticationPrincipal Jwt jwt) {
+        return ticketService.getTicketDetails(ticketId, jwt.getSubject());
+    }
+
     @PatchMapping("/{ticketId}/take")
     public TicketResponse takeTicket(@PathVariable UUID ticketId, @AuthenticationPrincipal Jwt jwt) {
         return ticketService.takeTicket(ticketId, jwt.getSubject());
@@ -48,12 +56,6 @@ public class TicketController {
             @Valid @RequestBody TicketDeadlineUpdateRequest request,
             @AuthenticationPrincipal Jwt jwt) {
         return ticketService.updateDeadline(ticketId, request.deadline(), jwt.getSubject());
-    }
-    @GetMapping("/{ticketId}")
-    public TicketDetailsResponse getTicketDetails(
-        @PathVariable UUID ticketId, 
-        @AuthenticationPrincipal Jwt jwt) {
-        return ticketService.getTicketDetails(ticketId, jwt.getSubject());
     }
 
     @PatchMapping("/{ticketId}/close")
@@ -71,5 +73,4 @@ public class TicketController {
             @AuthenticationPrincipal Jwt jwt) {
         return ticketService.updateTicket(ticketId, request, jwt.getSubject());
     }
-    
 }
