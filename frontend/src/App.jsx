@@ -641,11 +641,4 @@ export default function App() {
                     <div style={{ width: 80, height: 80, background: "#FFF7ED", borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 24 }}>
                       <img src="/icons/bug.svg" alt="" style={{ width: 40, height: 40 }} />
                     </div>
-                    <h3 style={{ fontSize: 20, fontWeight: 600, marginBottom: 8, color: "#111827" }}>Багов пока нет</h3>
-                    <p style={{ color: "#6B7280", fontSize: 15, marginBottom: 24, maxWidth: 400, lineHeight: 1.5 }}>В проекте пока нет багов. Создайте первый тикет, чтобы команда могла отслеживать и исправлять ошибки.</p>
-                    {!activeProject?.closedAt && activeProject?.myRole === "Tester" && <button className="btn-primary" onClick={() => setView("create")} style={{ padding: "10px 16px" }}><img src="/icons/plus.svg" alt="" /> Создать тикет</button>}
-                  </div>
-                ) : (
-                  <>
-                    {paginatedBugs.map(b => (
-                      <div key={b.id} onClick={() => openTicket(b)} style={{ display: "grid", gridTemplateColumns
+                    <h3 style={{ fontSize
