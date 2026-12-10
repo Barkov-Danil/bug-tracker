@@ -16,6 +16,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,6 +36,7 @@ public class AuthController {
     private final JwtService jwtService;
 
     @PostMapping("/register")
+    @Transactional
     public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
         if (userRepository.findByEmail(request.email()).isPresent()) {
             throw new ConflictException("Пользователь с таким email уже существует");
@@ -51,6 +53,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
+    @Transactional
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         User user = userRepository.findByEmail(request.email())
                 .orElseThrow(() -> new ResourceNotFoundException("Пользователь не найден"));
@@ -63,6 +66,7 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
+    @Transactional
     public AuthResponse refreshToken(@RequestBody RefreshRequest request) {
         RefreshToken refreshToken = refreshTokenRepository.findByToken(request.refreshToken())
                 .orElseThrow(() -> new UnauthorizedException("Refresh token не найден"));
@@ -78,6 +82,7 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
+    @Transactional
     public ResponseEntity<String> logout(@RequestBody RefreshRequest request) {
         refreshTokenRepository.findByToken(request.refreshToken())
                 .ifPresent(refreshTokenRepository::delete);
